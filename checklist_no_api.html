@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>자산지킴이TS · 가족자산 리스크 진단</title>
+<style>
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --border: #e8e4dc;
+  --text: #1a1a18;
+  --muted: #6b6b68;
+  --hint: #a8a8a4;
+  --accent: #1a3a2a;
+  --accent-light: #e8f0eb;
+  --warn: #7a4a00;
+  --warn-bg: #fef8ed;
+  --danger: #7a1a1a;
+  --danger-bg: #fdf0f0;
+  --success: #1a4a2a;
+  --success-bg: #edf5f0;
+  --radius: 10px;
+  --radius-lg: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Noto Serif KR', 'Georgia', serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+.page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+.brand {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 0.5px solid var(--border);
+}
+.hero { margin-bottom: 2.5rem; }
+.hero h1 {
+  font-size: clamp(22px, 5vw, 30px);
+  font-weight: 700;
+  line-height: 1.4;
+  margin-bottom: 0.75rem;
+  letter-spacing: -0.5px;
+}
+.hero p {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 1.75rem;
+}
+.tab {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px;
+  padding: 7px 16px;
+  border: 0.5px solid var(--border);
+  border-radius: 20px;
+  cursor: pointer;
+  background: var(--surface);
+  color: var(--muted);
+  transition: all .15s;
+}
+.tab.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  font-weight: 500;
+}
+.tab:hover:not(.active) { background: var(--accent-light); }
+.card {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem;
+  margin-bottom: 1.5rem;
+}
+.card-meta {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12px;
+  color: var(--hint);
+  margin-bottom: 1.25rem;
+}
+.progress-wrap { margin-bottom: 1.5rem; }
+.progress-info {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.progress-bar {
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width .3s ease;
+}
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 0.5px solid var(--border);
+  cursor: pointer;
+  transition: opacity .1s;
+}
+.item:last-of-type { border-bottom: none; }
+.item:hover { opacity: .75; }
+.checkbox {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+  transition: all .15s;
+  background: var(--surface);
+}
+.checkbox.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.checkbox.on svg { display: block; }
+.checkbox svg { display: none; width: 11px; height: 11px; }
+.item-label {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--text);
+}
+.result-box {
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  margin-top: 1.5rem;
+  border: 0.5px solid;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+.result-box.low   { background: var(--success-bg); border-color: #b5d6be; }
+.result-box.mid   { background: var(--warn-bg);    border-color: #f0d898; }
+.result-box.high  { background: var(--danger-bg);  border-color: #f0b8b8; }
+.result-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+.result-box.low  .result-title { color: var(--success); }
+.result-box.mid  .result-title { color: var(--warn);    }
+.result-box.high .result-title { color: var(--danger);  }
+.result-desc {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.diagnosis-box {
+  margin-top: 1rem;
+  padding: 16px 18px;
+  background: var(--accent-light);
+  border-radius: var(--radius);
+  border: 0.5px solid #c0d4c8;
+  display: none;
+}
+.diagnosis-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--accent);
+  margin-bottom: 8px;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+.diagnosis-text {
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--text);
+}
+.divider {
+  border: none;
+  border-top: 0.5px solid var(--border);
+  margin: 1.75rem 0;
+}
+.form-section { }
+.form-section h3 {
+  font-size: 16px;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+.form-section p {
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 1.25rem;
+  line-height: 1.6;
+}
+.field { margin-bottom: 12px; }
+.field label {
+  display: block;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 5px;
+  font-weight: 500;
+}
+.field input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  transition: border-color .15s;
+}
+.field input:focus { border-color: var(--accent); }
+.field input::placeholder { color: var(--hint); }
+.consult-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px;
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  margin-bottom: 1.25rem;
+  transition: background .15s;
+  color: var(--text);
+}
+.consult-wrap:hover { background: var(--accent-light); }
+.consult-wrap.on {
+  background: var(--accent-light);
+  border-color: #c0d4c8;
+  font-weight: 500;
+}
+.consult-wrap input[type=checkbox] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.submit-btn {
+  width: 100%;
+  padding: 14px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity .15s;
+  letter-spacing: 0.3px;
+}
+.submit-btn:hover { opacity: .85; }
+.submit-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.sent-box {
+  display: none;
+  padding: 18px;
+  background: var(--success-bg);
+  border: 0.5px solid #b5d6be;
+  border-radius: var(--radius);
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  color: var(--success);
+  line-height: 1.8;
+  text-align: center;
+}
+.kakao-btn {
+  display: block;
+  margin-top: 1rem;
+  width: 100%;
+  padding: 13px;
+  background: #FEE500;
+  color: #3C1E1E;
+  border: none;
+  border-radius: var(--radius);
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+}
+.kakao-btn:hover { opacity: .9; }
+.reset-link {
+  display: block;
+  text-align: center;
+  margin-top: 1rem;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 12px;
+  color: var(--hint);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.footer {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 0.5px solid var(--border);
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 11px;
+  color: var(--hint);
+  line-height: 1.8;
+}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="page">
+
+  <div class="brand">자산지킴이TS · 가족자산 리스크 진단</div>
+
+  <div class="hero">
+    <h1>지금 우리 가족,<br>어떤 위험이 숨어 있을까요?</h1>
+    <p>해당하는 항목을 체크하시면 현재 상황을 진단해드립니다.<br>
+    작성하신 내용은 상담 검토 외의 용도로 사용되지 않습니다.</p>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="card" id="checklist-card"></div>
+
+  <hr class="divider">
+
+  <div class="card form-section">
+    <h3>진단 결과 받아보기</h3>
+    <p>성함과 연락처를 남겨주시면 자산지킴이TS 전문 변호사가 직접 검토 후 안내드립니다.<br>
+    상담 신청이 아니어도 괜찮습니다.</p>
+
+    <div class="field">
+      <label>성함 (선택)</label>
+      <input type="text" id="inp-name" placeholder="홍길동">
+    </div>
+    <div class="field">
+      <label>연락처 (선택)</label>
+      <input type="tel" id="inp-contact" placeholder="010-0000-0000">
+    </div>
+
+    <label class="consult-wrap" id="consult-label">
+      <input type="checkbox" id="inp-consult">
+      유료 진단 상담 일정을 함께 안내받고 싶습니다
+    </label>
+
+    <button class="submit-btn" id="submit-btn" onclick="submitData()">
+      진단 결과 제출하기
+    </button>
+
+    <div class="sent-box" id="sent-box">
+      제출이 완료됐습니다.<br>
+      검토 후 연락드리겠습니다.<br>
+      <a class="kakao-btn"
+         href="https://pf.kakao.com/여기에_채널ID_입력"
+         target="_blank">
+        카카오채널에서 추가 상담 받기
+      </a>
+    </div>
+  </div>
+
+  <div class="footer">
+    본 진단은 참고용이며 법적 효력이 없습니다. 개별 사안에 따라 결과가 다를 수 있으므로
+    전문가 상담을 권합니다.<br>
+    자산지킴이TS · 상속·증여·유언·성년후견·신탁 전문 · 16년 경력 변호사 직접 상담
+  </div>
+
+</div>
+<script>
+// ⚠️ 여기만 교체하면 됩니다 -------------------------
+const GAS_URL   = "https://script.google.com/macros/s/AKfycbyWom1jrUyF0LqiPGU7aZAb8-YSWzsbiyREzAaPmXe4lfc66kDcZIlDwSYHKXAxLRjE5Q/exec";
+const KAKAO_URL = "https://pf.kakao.com/_xmupKn";
+// ---------------------------------------------------
+
+// 체크리스트 5종 데이터
+const LISTS = [
+  {
+    id: 0, short: "상속분쟁·유류분",
+    title: "상속분쟁 위험도 체크",
+    desc: "상속 및 유류분 분쟁 가능성 점검 · 10개 항목",
+    total: 10,
+    items: [
+      "부모님 재산을 특정 자녀 혼자 관리하고 있다",
+      "생전에 특정 자녀에게만 큰 금액이 이전된 적 있다",
+      "유언장이 없거나, 있어도 내용을 아무도 모른다",
+      "상속인이 3명 이상이고 가족 사이가 좋지 않다",
+      "부동산이 포함된 재산이 있다",
+      "형제자매 간 재산 관련 대화가 불편하거나 회피된다",
+      "특정 자녀가 병원비·생활비를 더 많이 부담했다",
+      "계좌이체나 명의변경이 이미 일어난 것 같다",
+      "상속 후 분배 방식에 대해 가족 간 의견이 다르다",
+      "상속재산 규모가 10억 원 이상이다"
+    ],
+    th: [3, 6],
+    results: [
+      { level:"low",  title:"현재 위험도가 낮은 편입니다",   desc:"지금은 기본 정보를 익히고 예방 설계를 준비하는 단계입니다. 유언장 작성과 가족 간 재산 논의를 미리 시작해두시면 좋습니다." },
+      { level:"mid",  title:"일부 점검이 필요합니다",        desc:"분쟁으로 이어질 수 있는 요소가 확인됩니다. 재산 내역 정리와 유언 설계 등 사전 대비를 권합니다." },
+      { level:"high", title:"전문 진단이 필요한 상황입니다", desc:"상속분쟁 또는 유류분 문제로 이어질 가능성이 높습니다. 지금 구체적인 법적 검토가 필요합니다." }
+    ],
+    diagnosis: {
+      low:  "유언장을 미리 작성해두시고 가족 간 재산 현황을 공유하는 것이 향후 분쟁을 예방하는 가장 효과적인 방법입니다. 지금 단계에서 준비하시면 나중에 훨씬 수월하게 처리하실 수 있습니다.",
+      mid:  "체크하신 항목들에서 상속분쟁으로 이어질 수 있는 요소가 보입니다. 특히 생전증여 내역 정리와 유언장 형식 점검이 지금 가장 중요합니다. 사전 점검 한 번으로 큰 분쟁을 막을 수 있습니다.",
+      high: "현재 상황은 상속분쟁 또는 유류분 청구로 이어질 가능성이 높습니다. 지금 바로 재산 내역을 정리하고 전문가와 대응 방향을 잡아두시는 것이 중요합니다. 시간이 지날수록 불리해질 수 있습니다."
+    }
+  },
+  {
+    id: 1, short: "부모 재산관리·치매",
+    title: "부모님 재산 위험 신호 체크",
+    desc: "부모님 재산관리 및 치매 관련 리스크 점검 · 8개 항목",
+    total: 8,
+    items: [
+      "부모님의 건망증·판단력 저하가 최근 눈에 띄게 심해졌다",
+      "특정 자녀만 부모님 통장·카드를 단독으로 사용 중이다",
+      "부모님이 재산 관련 서류 위치를 모르거나 설명을 못 하신다",
+      "최근 부모님 명의 부동산이나 예금이 이유 없이 줄었다",
+      "부모님이 재산 관련 질문에 '형이 알아서 한다'고 답하신다",
+      "부모님 명의로 불필요한 금융상품이 가입되어 있다",
+      "부모님이 치매 또는 경도인지장애 진단을 받으셨다",
+      "누가 부모님 재산을 관리할지 가족 간 합의가 없다"
+    ],
+    th: [2, 5],
+    results: [
+      { level:"low",  title:"현재 위험도가 낮은 편입니다",          desc:"예방 차원에서 임의후견 계약이나 재산목록 정리를 미리 준비해두시면 나중에 큰 도움이 됩니다." },
+      { level:"mid",  title:"재산 관리 구조를 점검할 필요가 있습니다", desc:"부모님 재산이 불투명하게 관리될 가능성이 있습니다. 법적 보호 방안을 검토해보시길 권합니다." },
+      { level:"high", title:"법적 보호 조치가 시급합니다",           desc:"부모님 재산이 이미 위험에 노출됐을 수 있습니다. 성년후견 또는 재산보전 조치를 빠르게 검토하셔야 합니다." }
+    ],
+    diagnosis: {
+      low:  "지금 단계에서 가장 좋은 준비는 임의후견 계약을 미리 맺어두는 것입니다. 부모님이 판단능력이 있을 때 해두셔야 하며, 나중에는 선택할 수 없는 옵션입니다.",
+      mid:  "부모님 재산이 특정 가족에 의해 단독으로 관리되고 있다면 지금 내역 확인이 필요합니다. 재산 파악이 늦어질수록 나중에 되돌리기 어려워집니다.",
+      high: "현재 상황은 부모님 재산 보호를 위한 법적 조치가 시급합니다. 성년후견 신청 또는 재산 처분 금지 가처분을 빠르게 검토하셔야 추가 피해를 막을 수 있습니다."
+    }
+  },
+  {
+    id: 2, short: "사전증여·증여세",
+    title: "증여세 리스크 자가진단",
+    desc: "가족 간 자금이전의 증여세·상속 합산 리스크 점검 · 7개 항목",
+    total: 7,
+    items: [
+      "부모님이 자녀에게 1천만 원 이상 현금을 이체한 적 있다",
+      "부모 자금으로 자녀 명의 부동산을 취득했다",
+      "생활비 명목으로 부모님이 큰 금액을 정기이체했다",
+      "자녀 사업 자금·창업 자금을 부모가 지원했다",
+      "10년 이내 증여받은 금액이 5천만 원을 넘는다",
+      "증여 당시 증여세 신고를 하지 않았다",
+      "상속 시점이 10년 이내일 수 있어 합산 과세가 우려된다"
+    ],
+    th: [2, 4],
+    results: [
+      { level:"low",  title:"현재 리스크가 낮습니다",          desc:"다만 향후 이체 시에는 증여 공제 한도와 신고 의무를 미리 확인하시는 것이 좋습니다." },
+      { level:"mid",  title:"과거 이체 내역 점검이 필요합니다", desc:"증여세 추징 또는 상속 합산 과세 가능성이 있습니다. 이체 내역 정리와 전문가 검토를 권합니다." },
+      { level:"high", title:"증여세 추징 위험이 있습니다",     desc:"과세 당국의 소명 요청이나 추징이 발생할 수 있습니다. 전문 상담을 통해 대응 방향을 잡아두시기 바랍니다." }
+    ],
+    diagnosis: {
+      low:  "현재는 큰 위험이 없습니다. 다만 앞으로 가족 간 큰 금액 이체 시에는 반드시 증여세 공제 한도(10년간 5천만 원)를 확인하시고 필요 시 신고하시기 바랍니다.",
+      mid:  "과거 이체 내역 중 증여세 신고가 누락된 부분이 있다면 지금 정리해두는 것이 중요합니다. 상속 시 합산 과세로 예상치 못한 세금이 발생할 수 있습니다.",
+      high: "증여세 미신고 또는 상속 합산 과세 위험이 높은 상황입니다. 과세 당국의 소명 요청 전에 전문가와 함께 이체 내역을 정리하고 대응 방향을 잡아두시는 것이 중요합니다."
+    }
+  },
+  {
+    id: 3, short: "유언장 효력 점검",
+    title: "유언장 효력 점검",
+    desc: "현재 유언장의 법적 유효성과 분쟁 가능성 점검 · 6개 항목",
+    total: 6,
+    items: [
+      "유언장이 있지만 자필로 썼고, 법적 요건을 확인한 적 없다",
+      "유언 내용을 특정 자녀만 알고 다른 자녀는 모른다",
+      "유언장 작성 시 부모님 판단능력이 온전했는지 불확실하다",
+      "유언장 내용이 모호하거나 재산 특정이 불분명하다",
+      "공증을 받은 유언(공정증서 유언)이 없다",
+      "유언 내용이 특정 자녀에게 과도하게 편중되어 있다"
+    ],
+    th: [1, 3],
+    results: [
+      { level:"low",  title:"유언장 관리 상태가 양호합니다",       desc:"공정증서 유언으로 전환하면 법적 안정성을 더욱 높일 수 있습니다." },
+      { level:"mid",  title:"유언장 효력 검토가 필요합니다",       desc:"형식적 하자나 내용 문제로 유언 효력이 다퉈질 수 있습니다. 법률 검토를 받아보시길 권합니다." },
+      { level:"high", title:"유언 무효 또는 분쟁 가능성이 있습니다", desc:"현재 유언장이 법적 효력을 인정받지 못하거나 분쟁의 빌미가 될 수 있습니다. 전문 진단이 필요합니다." }
+    ],
+    diagnosis: {
+      low:  "현재 유언장은 비교적 안정적인 상태입니다. 더 확실하게 보호받으시려면 공정증서 유언으로 전환해두시는 것을 권합니다. 자필유언은 형식 요건 하나만 빠져도 무효가 될 수 있습니다.",
+      mid:  "현재 유언장에 법적 효력을 위협하는 요소가 있습니다. 자필유언의 경우 날짜·주소·서명 등 형식 요건 충족 여부를 반드시 점검받아 보시기 바랍니다.",
+      high: "현재 유언장은 무효로 판단되거나 분쟁의 빌미가 될 가능성이 있습니다. 지금 공정증서 유언으로 다시 작성하시는 것이 가장 확실한 해결책입니다."
+    }
+  },
+  {
+    id: 4, short: "성년후견",
+    title: "성년후견 필요성 판단",
+    desc: "성년후견 신청 필요성 사전 점검 · 5개 항목",
+    total: 5,
+    items: [
+      "부모님이 치매·정신질환으로 의사결정이 어렵다",
+      "부모님 명의 재산 처분이 필요하지만 동의를 받기 어렵다",
+      "다른 가족이 부모님 재산을 임의로 처분할 우려가 있다",
+      "부모님 치료·복지 관련 계약 체결이 필요한 상황이다",
+      "치매 진단 전 임의후견 계약을 맺지 않으셨다"
+    ],
+    th: [1, 3],
+    results: [
+      { level:"low",  title:"지금은 사전 준비 단계입니다",          desc:"임의후견 계약을 미리 맺어두면 향후 분쟁과 비용을 크게 줄일 수 있습니다." },
+      { level:"mid",  title:"후견 신청 가능성을 점검할 시점입니다", desc:"법적 후견이 필요한 상황이 가까워지고 있습니다. 사전 준비와 전문 상담을 병행하시길 권합니다." },
+      { level:"high", title:"성년후견 신청이 필요한 상황입니다",    desc:"빠른 법적 조치가 필요합니다. 성년후견 신청 절차와 긴급 재산보전 방안을 전문가와 함께 검토하셔야 합니다." }
+    ],
+    diagnosis: {
+      low:  "지금 단계에서 임의후견 계약을 맺어두시는 것이 가장 좋은 준비입니다. 부모님이 판단능력이 있을 때만 가능한 계약이므로, 지금 미루시면 나중에는 선택할 수 없습니다.",
+      mid:  "법적 후견이 필요한 상황이 가까워지고 있습니다. 지금 성년후견 신청 절차와 필요 서류를 미리 파악해두시면 실제 신청 시 훨씬 빠르게 처리할 수 있습니다.",
+      high: "현재 상황은 성년후견 신청이 시급합니다. 특히 다른 가족의 재산 처분이 우려된다면 재산처분 금지 가처분을 병행하는 것도 검토해보셔야 합니다."
+    }
+  }
+];
+
+let cur = 0;
+let checked = Array(5).fill(null).map(() => new Set());
+let submitted = false;
+
+function getRI(idx) {
+  const c = checked[idx].size;
+  const t = LISTS[idx].th;
+  return c <= t[0] ? 0 : c <= t[1] ? 1 : 2;
+}
+
+function renderTabs() {
+  document.getElementById('tabs').innerHTML = LISTS.map((l, i) =>
+    `<button class="tab${i === cur ? ' active' : ''}"
+      onclick="switchTab(${i})">${l.short}</button>`
+  ).join('');
+}
+
+function renderCard() {
+  const L   = LISTS[cur];
+  const cnt = checked[cur].size;
+  const pct = Math.round((cnt / L.total) * 100);
+  const res = L.results[getRI(cur)];
+
+  document.getElementById('checklist-card').innerHTML = `
+    <div class="card-meta">${L.desc}</div>
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span>해당 항목</span>
+        <span style="font-weight:500">${cnt} / ${L.total}</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${pct}%"></div>
+      </div>
+    </div>
+    ${L.items.map((item, i) => `
+      <div class="item" onclick="toggle(${i})">
+        <div class="checkbox${checked[cur].has(i) ? ' on' : ''}">
+          <svg viewBox="0 0 11 9" fill="none">
+            <polyline points="1,4.5 4,7.5 10,1"
+              stroke="#fff" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="item-label">${item}</span>
+      </div>
+    `).join('')}
+    <div class="result-box ${res.level}">
+      <div class="result-title">${res.title}</div>
+      <div class="result-desc">${res.desc}</div>
+    </div>
+    <div class="diagnosis-box" id="diag-box">
+      <div class="diagnosis-label">자산지킴이TS 진단 메시지</div>
+      <div class="diagnosis-text" id="diag-text"></div>
+    </div>
+    <span class="reset-link" onclick="resetCur()">다시 체크하기</span>
+  `;
+}
+
+function toggle(i) {
+  if (checked[cur].has(i)) checked[cur].delete(i);
+  else checked[cur].add(i);
+  renderCard();
+  // 제출 완료 후에도 진단 메시지 유지
+  if (submitted) showDiagnosis();
+}
+
+function switchTab(i) {
+  cur = i;
+  renderTabs();
+  renderCard();
+}
+
+function resetCur() {
+  checked[cur] = new Set();
+  submitted = false;
+  document.getElementById('submit-btn').style.display = 'block';
+  document.getElementById('sent-box').style.display = 'none';
+  renderCard();
+}
+
+function showDiagnosis() {
+  const L    = LISTS[cur];
+  const ri   = getRI(cur);
+  const lv   = L.results[ri].level;
+  const text = L.diagnosis[lv];
+  const box  = document.getElementById('diag-box');
+  const txt  = document.getElementById('diag-text');
+  if (box && txt) {
+    txt.textContent = text;
+    box.style.display = 'block';
+  }
+}
+
+async function submitData() {
+  if (submitted) return;
+
+  const cnt = checked[cur].size;
+  if (cnt === 0) {
+    alert("먼저 해당하는 항목을 체크해주세요.");
+    return;
+  }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = "제출 중...";
+
+  const L = LISTS[cur];
+  const payload = {
+    listTitle:    L.title,
+    checkedCount: cnt,
+    totalCount:   L.total,
+    checkedItems: [...checked[cur]].map(i => L.items[i]),
+    resultLevel:  L.results[getRI(cur)].level,
+    name:         document.getElementById('inp-name').value.trim(),
+    contact:      document.getElementById('inp-contact').value.trim(),
+    wantsConsult: document.getElementById('inp-consult').checked
+  };
+
+  // Google Sheets 전송 (no-cors 방식)
+  try {
+    await fetch(GAS_URL, {
+      method: "POST",
+      mode:   "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify(payload)
+    });
+  } catch (e) {
+    // no-cors 특성상 오류처럼 보여도 실제로는 전송됨
+  }
+
+  // 제출 완료 처리
+  submitted = true;
+  btn.style.display = 'none';
+  document.getElementById('sent-box').style.display = 'block';
+
+  // 진단 메시지 표시
+  showDiagnosis();
+
+  // 카카오 버튼 URL 업데이트
+  const kakaoBtn = document.querySelector('.kakao-btn');
+  if (kakaoBtn) kakaoBtn.href = KAKAO_URL;
+}
+
+// 상담 체크박스 스타일 연동
+document.addEventListener('DOMContentLoaded', () => {
+  const cb    = document.getElementById('inp-consult');
+  const label = document.getElementById('consult-label');
+  if (cb && label) {
+    cb.addEventListener('change', () => {
+      label.classList.toggle('on', cb.checked);
+    });
+  }
+});
+
+// 초기 렌더링
+renderTabs();
+renderCard();
+</script>
+</body>
+</html>
